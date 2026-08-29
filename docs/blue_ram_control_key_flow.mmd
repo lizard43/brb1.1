@@ -1,0 +1,13 @@
+flowchart TD
+    I["Internal keyboard: FKBSCAN $3F0F"] --> K["KEYBD1 $3BDE"]
+    E["External keyboard $3BD7"] --> K
+    K --> C{"Byte below $20?"}
+    C -- No --> A["ADDKEYB $3BF4"]
+    C -- Yes --> S["SKIPCTRL $3E3C"]
+    S --> R{"BRBMODE bit 0 set?"}
+    R -- Yes --> W["RAWCTRL $3FC0: keep byte unchanged"]
+    W --> A
+    R -- No --> T["CONTROL_KEY_TOKEN_TABLE $3C09"]
+    T --> Z{"Mapped byte is zero?"}
+    Z -- No --> A
+    Z -- Yes --> H["Set HALT_FLAG; insert nothing"]

@@ -1,0 +1,20 @@
+flowchart TD
+    S["Statement parser $23D2; table load $23FF"] --> ST["STATEMENT_KEYWORD_TABLE $2477"]
+    E["Expression: DISPATCH_EXPRESSION_FUNCTION $265A"] --> ET["EXPRESSION_FUNCTION_TABLE $2694"]
+    F["FOR: CMD_FOR $2AAB"] --> FT["TO / STEP tables $2B0C / $2B16"]
+    R["Relational parser $3CCE"] --> RT["RELATIONAL_OPERATOR_TABLE $26DA"]
+
+    ST --> M
+    ET --> M
+    FT --> M
+    RT --> M
+
+    M["MATCH_KEYWORD $2402"] --> C["Compare source with current table entry"]
+    C --> P{"Source byte is period $2E? $2407"}
+    P -- Yes --> A["Consume period and scan to entry end $2432-$2438"]
+    P -- No --> Q{"Entry matched through its final byte?"}
+    Q -- No --> N["Restore source pointer and select next entry"]
+    N --> C
+    Q -- Yes --> D["Read entry dispatch address"]
+    A --> D
+    D --> J["Jump to command, function, or operator handler"]
