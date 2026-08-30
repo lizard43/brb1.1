@@ -18,6 +18,19 @@
  </metadata>
  <defs>
   <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+  <style type="text/css">
+   svg { color-scheme: light dark; background: transparent; }
+   @media (prefers-color-scheme: dark) {
+    #axes_1 text { fill: #e6edf3 !important; }
+    #axes_1 path[style*="stroke: #2b6f91"] { stroke: #79b8e8 !important; }
+    #axes_1 path[style^="fill: #2b6f91"] { fill: #79b8e8 !important; }
+    #axes_1 path[style^="fill: #f2f7fa"] { fill: #162330 !important; }
+    #axes_1 path[style^="fill: #fff7e6"] { fill: #332b1e !important; }
+    #axes_1 path[style^="fill: #ffffff; stroke: #ffffff"] {
+     fill: #0d1117 !important; stroke: #0d1117 !important;
+    }
+   }
+  </style>
  </defs>
  <g id="figure_1">
   <g id="patch_1">
@@ -26,7 +39,7 @@ L 441.36 388.728
 L 441.36 0 
 L 0 0 
 z
-" style="fill: #ffffff"/>
+" style="fill: none"/>
   </g>
   <g id="axes_1">
    <g id="patch_2">

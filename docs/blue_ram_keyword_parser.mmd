@@ -1,3 +1,4 @@
+%%{init: {"theme": "base", "themeVariables": {"background": "transparent", "primaryColor": "#f2f7fa", "primaryBorderColor": "#2b6f91", "primaryTextColor": "#1f2937", "secondaryColor": "#fff7e6", "lineColor": "#2b6f91"}}}%%
 flowchart TD
     S["Statement parser $23D2; table load $23FF"] --> ST["STATEMENT_KEYWORD_TABLE $2477"]
     E["Expression: DISPATCH_EXPRESSION_FUNCTION $265A"] --> ET["EXPRESSION_FUNCTION_TABLE $2694"]
@@ -17,4 +18,4 @@ flowchart TD
     N --> C
     Q -- Yes --> D["Read entry dispatch address"]
     A --> D
-    D --> J["Jump to command, function, or operator handler"]
+    D --> J["Dispatch to selected handler"]

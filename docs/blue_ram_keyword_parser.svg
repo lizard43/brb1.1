@@ -18,6 +18,19 @@
  </metadata>
  <defs>
   <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+  <style type="text/css">
+   svg { color-scheme: light dark; background: transparent; }
+   @media (prefers-color-scheme: dark) {
+    #axes_1 text { fill: #e6edf3 !important; }
+    #axes_1 path[style*="stroke: #2b6f91"] { stroke: #79b8e8 !important; }
+    #axes_1 path[style^="fill: #2b6f91"] { fill: #79b8e8 !important; }
+    #axes_1 path[style^="fill: #f2f7fa"] { fill: #162330 !important; }
+    #axes_1 path[style^="fill: #fff7e6"] { fill: #332b1e !important; }
+    #axes_1 path[style^="fill: #ffffff; stroke: #ffffff"] {
+     fill: #0d1117 !important; stroke: #0d1117 !important;
+    }
+   }
+  </style>
  </defs>
  <g id="figure_1">
   <g id="patch_1">
@@ -26,7 +39,7 @@ L 480.42 471.888
 L 480.42 0 
 L -0 0 
 z
-" style="fill: #ffffff"/>
+" style="fill: none"/>
   </g>
   <g id="axes_1">
    <g id="line2d_1">
@@ -466,7 +479,7 @@ z
     <text style="font-size: 8.2px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #1f2937" x="180.0018" y="381.408208" transform="rotate(-0 180.0018 381.408208)">Read entry dispatch address</text>
    </g>
    <g id="text_16">
-    <text style="font-size: 8.2px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #1f2937" x="180.0018" y="433.688128" transform="rotate(-0 180.0018 433.688128)">Jump to command, function, or operator handler</text>
+    <text style="font-size: 8.2px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #1f2937" x="180.0018" y="433.688128" transform="rotate(-0 180.0018 433.688128)">Dispatch to selected handler</text>
    </g>
    <g id="text_17">
     <g id="patch_35">
