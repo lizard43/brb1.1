@@ -1,6 +1,6 @@
 ; ============================================================================
 ; BLUE RAM BASIC 1.1 - BALLY ASTROCADE
-; RE disassembly version: v20260826
+; RE disassembly version: v20260829
 ; ============================================================================
 ;
 ; ROM image:    brbsic11.bin
@@ -9,9 +9,9 @@
 ; CRC32:        4DA03DFE
 ; SHA-1:        9C6759075C2E99D261D0B48B49983AE195D8FDA4
 ;
-; Programmed by John and Clyde Perkins, (C) 1982 Perkins Engineering, Inc.
-; Based on Jay Fenton's Hot Rod Bally BASIC and Bally BASIC, with ancestry in
-; Li-Chen Wang's Palo Alto Tiny BASIC.
+; Written by Jay Fenton and John Perkins, (C) 1982 Perkins Engineering, Inc.
+; Derived from Hot Rod Bally BASIC and Bally BASIC, with ancestry in Li-Chen
+; Wang's Palo Alto Tiny BASIC.
 ;
 ; Routine and RAM names follow Richard C. Degler's Blue RAM BASIC disassembly,
 ; Ken Lill's memory allocation, and Jay Fenton's AstroBASIC source where those
@@ -38,8 +38,20 @@ SYSTEM  MACRO   SELECTOR
         DB      SELECTOR
         ENDM
 
+; Blue RAM INS8154 I/O registers and individually addressed port bits.
+BLUERAM_PORT_A_DATA             EQU     $A0
+BLUERAM_PORT_B_DATA             EQU     $A1
+BLUERAM_PORT_A_DIRECTION        EQU     $A2
+BLUERAM_PORT_B_DIRECTION        EQU     $A3
+BLUERAM_PORT_A_BIT6             EQU     $86
+BLUERAM_PORT_B_BIT0_CLEAR       EQU     $88
+BLUERAM_PORT_B_BIT5_CLEAR       EQU     $8D
+BLUERAM_PORT_B_BIT0_SET         EQU     $98
+BLUERAM_PORT_B_BIT5_SET         EQU     $9D
+
 ; Expanded-memory allocation used by BRB 1.1.
 PROGRAM_BASE                     EQU     $6000
+DEFAULT_PROGRAM_LIMIT            EQU     $6C1E
 TAPINS                           EQU     $6C20   ; 300-baud ring-buffer insert pointer
 TAPEXT                           EQU     $6C21   ; 300-baud ring-buffer extract pointer
 TAPBUF                           EQU     $6C22   ; 48-byte 300-baud input ring buffer
@@ -60,7 +72,7 @@ LINE_MATH_WORK                   EQU     $6C8D
 LINE_GRAPHICS_WORK               EQU     $6C91
 LINE_EDIT_STATE                  EQU     $6C93
 EDPTR                            EQU     $6C94   ; line-editor buffer pointer
-CIRCLE_WORK                      EQU     $6C95   ; CIRCLE workspace, $6C95-$6C9B
+CIRCLE_WORK                      EQU     $6C96   ; three-word CIRCLE workspace, $6C96-$6C9B
 NLLNLN                           EQU     $6C9C   ; automatic-line-number conversion work word
 NLLNCT                           EQU     $6C9E   ; automatic-line-number digit count
 NLLNZS                           EQU     $6C9F   ; automatic-line-number zero-suppression state
@@ -68,8 +80,32 @@ PREVIOUS_LINE_NUMBER             EQU     $6CA0
 LARGE_FONT_DESCRIPTOR            EQU     $6CA2
 KEY_DEBOUNCE_TRACKER             EQU     $6CA9
 ONE_LETTER_VARIABLES             EQU     $6CAA
-TWO_LETTER_VARIABLES             EQU     $6CDE
-BRBMODE                          EQU     $6CEF   ; Blue RAM mode flags
+DEVVAR                           EQU     $6CDE   ; two-letter device-variable block
+TWO_LETTER_VARIABLES             EQU     DEVVAR
+DEVCL0                           EQU     $6CDE   ; BC: background color
+DEVCL1                           EQU     $6CE0   ; FA: foreground color A
+DEVCL2                           EQU     $6CE2   ; FB: foreground color B
+DEVCL3                           EQU     $6CE4   ; FC: foreground color C
+DEVGRFW                          EQU     $6CE6   ; XR: graphics-window right; block start
+DEVGRXR                          EQU     DEVGRFW
+DEVGRXL                          EQU     $6CE8   ; XL: graphics-window left
+DEVGRYT                          EQU     $6CEA   ; YT: graphics-window top
+DEVGRYB                          EQU     $6CEC   ; YB: graphics-window bottom
+DEVTEM                           EQU     $6CEE   ; NT low byte: note interval
+BRBMODE                          EQU     $6CEF   ; NT high byte: Blue RAM mode flags
+VDMX                             EQU     $6CF0   ; CX: current screen X coordinate
+VDMY                             EQU     $6CF2   ; CY: current screen Y coordinate
+DEVCCOL                          EQU     $6CF4   ; CC: character color mode
+DEVLCHR                          EQU     $6CF6   ; LC: last character printed
+DEVCFNT                          EQU     $6CF8   ; CF: character-font descriptor
+DEVCWIN                          EQU     $6CFA   ; CR: text-window right; block start
+DEVCHWR                          EQU     DEVCWIN
+DEVCHWL                          EQU     $6CFC   ; CL: text-window left
+DEVCHWT                          EQU     $6CFE   ; CT: text-window top
+DEVCHWB                          EQU     $6D00   ; CB: text-window bottom
+DEVNBAS                          EQU     $6D02   ; NB: numeric output base
+OLDXY                            EQU     $6D04   ; XY: saved vector-draw coordinates
+REMAIN                           EQU     $6D06   ; RM: last division remainder
 INTERPRETER_ARGUMENTS            EQU     $6D08
 CHMODE                           EQU     $6D1A   ; I/O channel: 0 K/V, 1 T/V, 2 K/T, 6 K/P
 CURRNT                           EQU     $6D1B   ; current program-line pointer
@@ -91,6 +127,16 @@ STKLMT                           EQU     $6DEC   ; lower limit checked before lo
 STACKP                           EQU     $6FFC   ; initialized Z80 stack pointer
 PROGRAM_START_POINTER            EQU     $6FFC
 PROGRAM_LIMIT_POINTER            EQU     $6FFE
+
+; BRBMODE bit assignments from the upper byte of the NT system variable.
+BRBMODE_RAW_CONTROL_BIT          EQU     0
+BRBMODE_PRINTER_RAW_TOKEN_BIT    EQU     1
+BRBMODE_USER_OUTPUT_TRAP_BIT     EQU     2
+BRBMODE_PRINTER_ENABLE_BIT       EQU     3
+BRBMODE_SCREEN_SUPPRESS_BIT      EQU     4
+BRBMODE_USER_BACKGROUND_BIT      EQU     5
+BRBMODE_BACKGROUND_SOUND_BIT     EQU     6
+BRBMODE_FULL_KEYBOARD_BIT        EQU     7
 
         LIST
         ORG     $2000
@@ -143,7 +189,7 @@ L2030:
         JR Z,L2030                              ; $2034  28 FA
         LD HL,$6000                             ; $2036  21 00 60
         LD (PROGRAM_START_POINTER),HL           ; $2039  22 FC 6F
-        LD HL,$6C1E                             ; $203C  21 1E 6C
+        LD HL,DEFAULT_PROGRAM_LIMIT             ; $203C  21 1E 6C
         LD (PROGRAM_LIMIT_POINTER),HL           ; $203F  22 FE 6F
         OUT ($000C),A                           ; $2042  D3 0C
         LD ($0FFF),A                            ; $2044  32 FF 0F
@@ -154,11 +200,11 @@ INITIALIZATION_INTPC_PROGRAM:
         DB      $7B,$47                         ; DO SETB: initial note oscillator
         DW      PRINT_NOTE_MASTER_OSC
         DB      $5F                             ; DO MOVE: default device variables
-        DW      TWO_LETTER_VARIABLES,$0026,DEFAULT_DEVICE_VALUES
+        DW      DEVVAR,$0026,DEFAULT_DEVICE_VALUES
         DB      $5F                             ; DO MOVE: large-font descriptor
         DW      LARGE_FONT_DESCRIPTOR,$0005,LARGE_FONT_INITIAL_DATA
         DB      $7D                             ; DO SETW: initial window pointer
-        DW      $6CE6,WINDOW_POINTER
+        DW      DEVGRFW,WINDOW_POINTER
         DB      $02                             ; XINTC: leave macro interpreter
 
 INITIALIZATION_CONTINUE:
@@ -242,13 +288,13 @@ L20DA:
 L20F2:
         OUT ($0016),A                           ; $20F2  D3 16
 L20F4:
-        LD A,(TWO_LETTER_VARIABLES)             ; $20F4  3A DE 6C
+        LD A,(DEVCL0)                           ; $20F4  3A DE 6C
         OUT ($0004),A                           ; $20F7  D3 04
-        LD A,($6CE0)                            ; $20F9  3A E0 6C
+        LD A,(DEVCL1)                           ; $20F9  3A E0 6C
         OUT ($0005),A                           ; $20FC  D3 05
-        LD A,($6CE2)                            ; $20FE  3A E2 6C
+        LD A,(DEVCL2)                           ; $20FE  3A E2 6C
         OUT ($0006),A                           ; $2101  D3 06
-        LD A,($6CE4)                            ; $2103  3A E4 6C
+        LD A,(DEVCL3)                           ; $2103  3A E4 6C
         OUT ($0007),A                           ; $2106  D3 07
         CALL HOOK_BACKGROUND_SERVICE            ; $2108  CD A1 3B
         POP HL                                  ; $210B  E1
@@ -332,7 +378,7 @@ L2179:
         LD (TAPINS),HL                          ; $217D  22 20 6C
         EXX                                     ; $2180  D9
         XOR A                                   ; $2181  AF
-        LD ($6CEE),A                            ; $2182  32 EE 6C
+        LD (DEVTEM),A                           ; $2182  32 EE 6C
         INC A                                   ; $2185  3C
         LD (CHMODE),A                           ; $2186  32 1A 6D
         LD B,$FC                                ; $2189  06 FC
@@ -368,9 +414,9 @@ L21A9:
         JP L29BE                                ; $21B2  C3 BE 29
 L21B5:
         LD A,$25                                ; $21B5  3E 25
-        LD ($6CF2),A                            ; $21B7  32 F2 6C
+        LD (VDMY),A                             ; $21B7  32 F2 6C
         CALL FN_SMALL_FONT                      ; $21BA  CD CA 32
-        LD ($6CF8),HL                           ; $21BD  22 F8 6C
+        LD (DEVCFNT),HL                         ; $21BD  22 F8 6C
 ; STOP statement. Return control to the immediate-mode command loop.
 CMD_STOP:
         CALL HOOK_NOOP_2                        ; $21C0  CD A7 3B
@@ -1082,7 +1128,7 @@ L263D:
         POP BC                                  ; $2646  C1
         BIT $07,B                               ; $2647  CB 78
         CALL NZ,L3EFA                           ; $2649  C4 FA 3E
-        LD ($6D06),HL                           ; $264C  22 06 6D
+        LD (REMAIN),HL                          ; $264C  22 06 6D
         EX DE,HL                                ; $264F  EB
         JR L2631                                ; $2650  18 DF
 L2652:
@@ -1210,7 +1256,7 @@ TWO_LETTER_VARIABLE_TABLE:
 CMD_DEFAULT:
         PUSH DE                                 ; $2745  D5
         LD HL,$26F1                             ; $2746  21 F1 26
-        LD DE,$6CDE                             ; $2749  11 DE 6C
+        LD DE,DEVVAR                            ; $2749  11 DE 6C
         LD BC,$2A                               ; $274C  01 2A 00
         LDIR                                    ; $274F  ED B0
         POP DE                                  ; $2751  D1
@@ -2141,7 +2187,7 @@ CMD_CIRCLE:
         ADD IY,SP                               ; $2D13  FD 39
         PUSH DE                                 ; $2D15  D5
         LD HL,$01                               ; $2D16  21 01 00
-        LD ($6C96),HL                           ; $2D19  22 96 6C
+        LD (CIRCLE_WORK),HL                     ; $2D19  22 96 6C
         DEC HL                                  ; $2D1C  2B
         LD E,(IY+$04)                           ; $2D1D  FD 5E 04
         LD D,(IY+$05)                           ; $2D20  FD 56 05
@@ -2155,58 +2201,58 @@ CMD_CIRCLE:
         POP HL                                  ; $2D30  E1
         ADD HL,HL                               ; $2D31  29
         DEC HL                                  ; $2D32  2B
-        LD ($6C98),HL                           ; $2D33  22 98 6C
+        LD (CIRCLE_WORK+2),HL                   ; $2D33  22 98 6C
         DEC HL                                  ; $2D36  2B
-        LD ($6C9A),HL                           ; $2D37  22 9A 6C
+        LD (CIRCLE_WORK+4),HL                   ; $2D37  22 9A 6C
 L2D3A:
-        LD HL,($6C9A)                           ; $2D3A  2A 9A 6C
+        LD HL,(CIRCLE_WORK+4)                   ; $2D3A  2A 9A 6C
         ADD HL,HL                               ; $2D3D  29
         BIT $07,H                               ; $2D3E  CB 7C
         JR NZ,L2D5E                             ; $2D40  20 1C
-        LD DE,($6C98)                           ; $2D42  ED 5B 98 6C
+        LD DE,(CIRCLE_WORK+2)                   ; $2D42  ED 5B 98 6C
         AND A                                   ; $2D46  A7
         SBC HL,DE                               ; $2D47  ED 52
         BIT $07,H                               ; $2D49  CB 7C
         JR NZ,L2D76                             ; $2D4B  20 29
-        LD HL,($6C96)                           ; $2D4D  2A 96 6C
+        LD HL,(CIRCLE_WORK)                     ; $2D4D  2A 96 6C
         INC HL                                  ; $2D50  23
         INC HL                                  ; $2D51  23
-        LD ($6C96),HL                           ; $2D52  22 96 6C
+        LD (CIRCLE_WORK),HL                     ; $2D52  22 96 6C
         EX DE,HL                                ; $2D55  EB
-        LD HL,($6C9A)                           ; $2D56  2A 9A 6C
+        LD HL,(CIRCLE_WORK+4)                   ; $2D56  2A 9A 6C
         AND A                                   ; $2D59  A7
         SBC HL,DE                               ; $2D5A  ED 52
         JR L2D8F                                ; $2D5C  18 31
 L2D5E:
-        LD DE,($6C96)                           ; $2D5E  ED 5B 96 6C
+        LD DE,(CIRCLE_WORK)                     ; $2D5E  ED 5B 96 6C
         ADD HL,DE                               ; $2D62  19
         BIT $07,H                               ; $2D63  CB 7C
         JR Z,L2D76                              ; $2D65  28 0F
-        LD HL,($6C98)                           ; $2D67  2A 98 6C
+        LD HL,(CIRCLE_WORK+2)                   ; $2D67  2A 98 6C
         DEC HL                                  ; $2D6A  2B
         DEC HL                                  ; $2D6B  2B
-        LD ($6C98),HL                           ; $2D6C  22 98 6C
+        LD (CIRCLE_WORK+2),HL                   ; $2D6C  22 98 6C
         EX DE,HL                                ; $2D6F  EB
-        LD HL,($6C9A)                           ; $2D70  2A 9A 6C
+        LD HL,(CIRCLE_WORK+4)                   ; $2D70  2A 9A 6C
         ADD HL,DE                               ; $2D73  19
         JR L2D8F                                ; $2D74  18 19
 L2D76:
-        LD HL,($6C96)                           ; $2D76  2A 96 6C
+        LD HL,(CIRCLE_WORK)                     ; $2D76  2A 96 6C
         INC HL                                  ; $2D79  23
         INC HL                                  ; $2D7A  23
-        LD ($6C96),HL                           ; $2D7B  22 96 6C
+        LD (CIRCLE_WORK),HL                     ; $2D7B  22 96 6C
         EX DE,HL                                ; $2D7E  EB
-        LD HL,($6C98)                           ; $2D7F  2A 98 6C
+        LD HL,(CIRCLE_WORK+2)                   ; $2D7F  2A 98 6C
         DEC HL                                  ; $2D82  2B
         DEC HL                                  ; $2D83  2B
-        LD ($6C98),HL                           ; $2D84  22 98 6C
-        LD BC,($6C9A)                           ; $2D87  ED 4B 9A 6C
+        LD (CIRCLE_WORK+2),HL                   ; $2D84  22 98 6C
+        LD BC,(CIRCLE_WORK+4)                   ; $2D87  ED 4B 9A 6C
         ADD HL,BC                               ; $2D8B  09
         AND A                                   ; $2D8C  A7
         SBC HL,DE                               ; $2D8D  ED 52
 L2D8F:
-        LD ($6C9A),HL                           ; $2D8F  22 9A 6C
-        LD HL,($6C98)                           ; $2D92  2A 98 6C
+        LD (CIRCLE_WORK+4),HL                   ; $2D8F  22 9A 6C
+        LD HL,(CIRCLE_WORK+2)                   ; $2D92  2A 98 6C
         DEC HL                                  ; $2D95  2B
         DEC HL                                  ; $2D96  2B
         BIT $07,H                               ; $2D97  CB 7C
@@ -2225,11 +2271,11 @@ L2D8F:
         POP HL                                  ; $2DB3  E1
         JP FINISH_STATEMENT                     ; $2DB4  C3 60 24
 L2DB7:
-        LD HL,($6C98)                           ; $2DB7  2A 98 6C
+        LD HL,(CIRCLE_WORK+2)                   ; $2DB7  2A 98 6C
         CALL L2E06                              ; $2DBA  CD 06 2E
         PUSH HL                                 ; $2DBD  E5
         EX DE,HL                                ; $2DBE  EB
-        LD HL,($6C96)                           ; $2DBF  2A 96 6C
+        LD HL,(CIRCLE_WORK)                     ; $2DBF  2A 96 6C
         CALL L2E06                              ; $2DC2  CD 06 2E
         CALL L2DDD                              ; $2DC5  CD DD 2D
         EX DE,HL                                ; $2DC8  EB
@@ -2839,10 +2885,10 @@ CMD_LINE:
         LD IY,$00                               ; $3167  FD 21 00 00
         ADD IY,SP                               ; $316B  FD 39
         PUSH DE                                 ; $316D  D5
-        LD DE,($6D04)                           ; $316E  ED 5B 04 6D
+        LD DE,(OLDXY)                           ; $316E  ED 5B 04 6D
         LD H,(IY+$04)                           ; $3172  FD 66 04
         LD L,(IY+$06)                           ; $3175  FD 6E 06
-        LD ($6D04),HL                           ; $3178  22 04 6D
+        LD (OLDXY),HL                           ; $3178  22 04 6D
         LD A,(IY+$02)                           ; $317B  FD 7E 02
         AND A                                   ; $317E  A7
         JR Z,L3184                              ; $317F  28 03
@@ -3060,7 +3106,7 @@ OUTPUT:
         LD D,A                                  ; $32EA  57
         CALL L39EA                              ; $32EB  CD EA 39
         LD A,D                                  ; $32EE  7A
-        LD ($6CF6),A                            ; $32EF  32 F6 6C
+        LD (DEVLCHR),A                          ; $32EF  32 F6 6C
         CALL L332C                              ; $32F2  CD 2C 33
         POP AF                                  ; $32F5  F1
         POP BC                                  ; $32F6  C1
@@ -3110,8 +3156,8 @@ L332C:
         PUSH HL                                 ; $3333  E5
         CALL L3E8C                              ; $3334  CD 8C 3E
         LD (WINDOW_POINTER),HL                  ; $3337  22 8B 6C
-        LD IY,$6CF0                             ; $333A  FD 21 F0 6C
-        LD IX,($6CF8)                           ; $333E  DD 2A F8 6C
+        LD IY,VDMX                              ; $333A  FD 21 F0 6C
+        LD IX,(DEVCFNT)                         ; $333E  DD 2A F8 6C
         CP $0D                                  ; $3342  FE 0D
         JR NZ,L3351                             ; $3344  20 0B
         CALL L34E1                              ; $3346  CD E1 34
@@ -3257,12 +3303,12 @@ L3433:
         PUSH IY                                 ; $3437  FD E5
         LD HL,(WINDOW_POINTER)                  ; $3439  2A 8B 6C
         PUSH HL                                 ; $343C  E5
-        LD HL,$6CFA                             ; $343D  21 FA 6C
+        LD HL,DEVCWIN                           ; $343D  21 FA 6C
         LD (WINDOW_POINTER),HL                  ; $3440  22 8B 6C
-        LD IY,$6CF0                             ; $3443  FD 21 F0 6C
-        LD IX,($6CF8)                           ; $3447  DD 2A F8 6C
+        LD IY,VDMX                              ; $3443  FD 21 F0 6C
+        LD IX,(DEVCFNT)                         ; $3447  DD 2A F8 6C
         LD L,A                                  ; $344B  6F
-        LD A,($6CF4)                            ; $344C  3A F4 6C
+        LD A,(DEVCCOL)                          ; $344C  3A F4 6C
         AND L                                   ; $344F  A5
         CALL L345C                              ; $3450  CD 5C 34
         POP HL                                  ; $3453  E1
@@ -3323,10 +3369,10 @@ L34BC:
         PUSH IY                                 ; $34BE  FD E5
         LD HL,(WINDOW_POINTER)                  ; $34C0  2A 8B 6C
         PUSH HL                                 ; $34C3  E5
-        LD HL,$6CFA                             ; $34C4  21 FA 6C
+        LD HL,DEVCWIN                           ; $34C4  21 FA 6C
         LD (WINDOW_POINTER),HL                  ; $34C7  22 8B 6C
-        LD IY,$6CF0                             ; $34CA  FD 21 F0 6C
-        LD IX,($6CF8)                           ; $34CE  DD 2A F8 6C
+        LD IY,VDMX                              ; $34CA  FD 21 F0 6C
+        LD IX,(DEVCFNT)                         ; $34CE  DD 2A F8 6C
         CALL L34E1                              ; $34D2  CD E1 34
         CALL L3540                              ; $34D5  CD 40 35
         POP HL                                  ; $34D8  E1
@@ -3558,7 +3604,7 @@ L3770:
         LD A,(HL)                               ; $3770  7E
         AND A                                   ; $3771  A7
         JR NZ,L3770                             ; $3772  20 FC
-        LD A,(TWO_LETTER_VARIABLES)             ; $3774  3A DE 6C
+        LD A,(DEVCL0)                           ; $3774  3A DE 6C
         PUSH AF                                 ; $3777  F5
         LD HL,$386D                             ; $3778  21 6D 38
 L377B:
@@ -3581,11 +3627,11 @@ GETK2:
         JR L37A8                                ; $3797  18 0F
 L3799:
         POP DE                                  ; $3799  D1
-        LD A,(TWO_LETTER_VARIABLES)             ; $379A  3A DE 6C
+        LD A,(DEVCL0)                           ; $379A  3A DE 6C
         CP (HL)                                 ; $379D  BE
         JR Z,L37A7                              ; $379E  28 07
         LD A,(HL)                               ; $37A0  7E
-        LD (TWO_LETTER_VARIABLES),A             ; $37A1  32 DE 6C
+        LD (DEVCL0),A                           ; $37A1  32 DE 6C
         CALL L37FA                              ; $37A4  CD FA 37
 L37A7:
         INC HL                                  ; $37A7  23
@@ -3604,7 +3650,7 @@ L37A8:
         LD ($6C57),A                            ; $37BB  32 57 6C
         POP AF                                  ; $37BE  F1
         POP AF                                  ; $37BF  F1
-        LD (TWO_LETTER_VARIABLES),A             ; $37C0  32 DE 6C
+        LD (DEVCL0),A                           ; $37C0  32 DE 6C
         LD A,D                                  ; $37C3  7A
         JR L37EE                                ; $37C4  18 28
 ; Scan the keypad for a normal key when the keyboard ring buffer is empty.
@@ -3617,7 +3663,7 @@ GETK5:
         LD B,$00                                ; $37CE  06 00
         ADD HL,BC                               ; $37D0  09
         POP AF                                  ; $37D1  F1
-        LD (TWO_LETTER_VARIABLES),A             ; $37D2  32 DE 6C
+        LD (DEVCL0),A                           ; $37D2  32 DE 6C
         LD A,(HL)                               ; $37D5  7E
         AND A                                   ; $37D6  A7
         JR Z,INIJMP                             ; $37D7  28 58
@@ -3648,7 +3694,7 @@ L37FA:
         JR NZ,L37FA                             ; $37FE  20 FA
         LD A,$FD                                ; $3800  3E FD
         LD (PRINT_NOTE_VALUE),A                 ; $3802  32 89 6C
-        LD A,($6CEE)                            ; $3805  3A EE 6C
+        LD A,(DEVTEM)                           ; $3805  3A EE 6C
         AND A                                   ; $3808  A7
         RET Z                                   ; $3809  C8
         LD A,$01                                ; $380A  3E 01
@@ -3773,7 +3819,7 @@ L3909:
         DEC A                                   ; $3911  3D
         DEC A                                   ; $3912  3D
         LD (PRINT_NOTE_VALUE),A                 ; $3913  32 89 6C
-        LD A,($6CEE)                            ; $3916  3A EE 6C
+        LD A,(DEVTEM)                           ; $3916  3A EE 6C
         LD ($6C87),A                            ; $3919  32 87 6C
 L391C:
         XOR A                                   ; $391C  AF
@@ -3802,7 +3848,7 @@ SET_NOTE_ACCIDENTAL_2:
         JR L391D                                ; $3934  18 E7
 L3936:
         LD HL,$6C86                             ; $3936  21 86 6C
-        LD A,($6CEE)                            ; $3939  3A EE 6C
+        LD A,(DEVTEM)                           ; $3939  3A EE 6C
         DI                                      ; $393C  F3
         ADD A,(HL)                              ; $393D  86
         LD (HL),A                               ; $393E  77
@@ -4064,7 +4110,7 @@ L3ADC:
         PUSH DE                                 ; $3ADC  D5
         LD DE,$FF                               ; $3ADD  11 FF 00
         PUSH DE                                 ; $3AE0  D5
-        LD A,($6D02)                            ; $3AE1  3A 02 6D
+        LD A,(DEVNBAS)                          ; $3AE1  3A 02 6D
         AND $3F                                 ; $3AE4  E6 3F
         LD E,A                                  ; $3AE6  5F
         CP $10                                  ; $3AE7  FE 10
@@ -4195,7 +4241,7 @@ L3B91:
 BRB_COLD_START:
         JP BRB_INITIALIZE                       ; $3B97  C3 14 20
 DEFAULT_PROGRAM_BOUNDS:
-        DW      PROGRAM_BASE,$6C1E
+        DW      PROGRAM_BASE,DEFAULT_PROGRAM_LIMIT
 
 HOOK_NOOP_0:
         RET                                     ; $3B9E  C9
@@ -4479,11 +4525,11 @@ WRZERO:
 WRONE:
         LD A,$24                                ; $3CFF  3E 24
 L3D01:
-        OUT ($0098),A                           ; $3D01  D3 98
+        OUT (BLUERAM_PORT_B_BIT0_SET),A         ; $3D01  D3 98
 L3D03:
         DEC A                                   ; $3D03  3D
         JR NZ,L3D03                             ; $3D04  20 FD
-        OUT ($0088),A                           ; $3D06  D3 88
+        OUT (BLUERAM_PORT_B_BIT0_CLEAR),A       ; $3D06  D3 88
         RET                                     ; $3D08  C9
 ; Write the 2000-baud leader. BC and A are destroyed.
 LEADER:
@@ -4546,7 +4592,7 @@ INBIT:
         IN A,($0015)                            ; $3D51  DB 15
         RRCA                                    ; $3D53  0F
         JP C,L209F                              ; $3D54  DA 9F 20
-        IN A,($00A1)                            ; $3D57  DB A1
+        IN A,(BLUERAM_PORT_B_DATA)              ; $3D57  DB A1
         XOR E                                   ; $3D59  AB
         RRCA                                    ; $3D5A  0F
         JR NC,INBIT                             ; $3D5B  30 F4
@@ -4554,7 +4600,7 @@ INBIT:
 L3D5F:
         DEC A                                   ; $3D5F  3D
         JR NZ,L3D5F                             ; $3D60  20 FD
-        IN A,($00A1)                            ; $3D62  DB A1
+        IN A,(BLUERAM_PORT_B_DATA)              ; $3D62  DB A1
         AND $01                                 ; $3D64  E6 01
         CP E                                    ; $3D66  BB
         LD E,A                                  ; $3D67  5F
@@ -4563,7 +4609,7 @@ L3D5F:
         RET                                     ; $3D6A  C9
 ; Read one cassette byte. Z indicates timeout; D accumulates the checksum.
 INCHAR:
-        IN A,($00A1)                            ; $3D6B  DB A1
+        IN A,(BLUERAM_PORT_B_DATA)              ; $3D6B  DB A1
         AND $01                                 ; $3D6D  E6 01
         LD E,A                                  ; $3D6F  5F
         LD BC,$0810                             ; $3D70  01 10 08
@@ -4625,33 +4671,33 @@ CMD_COLON_INPUT:
         JP C,L39BB                              ; $3DC5  DA BB 39
         PUSH DE                                 ; $3DC8  D5
         CALL SENWAI                             ; $3DC9  CD B7 3D
-L3DCC:
+TAPE_INPUT_BLOCK_LOOP:
         CALL INCHAR                             ; $3DCC  CD 6B 3D
-        JR Z,L3DD5                              ; $3DCF  28 04
+        JR Z,TAPE_INPUT_FINISH                  ; $3DCF  28 04
         LD (HL),A                               ; $3DD1  77
         INC HL                                  ; $3DD2  23
-        JR L3DCC                                ; $3DD3  18 F7
-L3DD5:
+        JR TAPE_INPUT_BLOCK_LOOP                ; $3DD3  18 F7
+TAPE_INPUT_FINISH:
         RET M                                   ; $3DD5  F8
         INC D                                   ; $3DD6  14
-        JR Z,L3DDE                              ; $3DD7  28 05
+        JR Z,TAPE_COMMAND_FINISH_JUMP           ; $3DD7  28 05
         LD A,$3F                                ; $3DD9  3E 3F
         CALL HOOK_OUTPUT_CHARACTER              ; $3DDB  CD C8 3B
-L3DDE:
-        JR L3E30                                ; $3DDE  18 50
+TAPE_COMMAND_FINISH_JUMP:
+        JR TAPE_COMMAND_FINISH                  ; $3DDE  18 50
 CMD_COLON_LIST:
         CALL COLONS                             ; $3DE0  CD 8C 3D
         JP C,L39C1                              ; $3DE3  DA C1 39
         PUSH DE                                 ; $3DE6  D5
         CALL SENWAI                             ; $3DE7  CD B7 3D
-L3DEA:
+TAPE_VERIFY_BLOCK_LOOP:
         CALL INCHAR                             ; $3DEA  CD 6B 3D
-        JR NZ,L3DEA                             ; $3DED  20 FB
-        JR L3DD5                                ; $3DEF  18 E4
+        JR NZ,TAPE_VERIFY_BLOCK_LOOP            ; $3DED  20 FB
+        JR TAPE_INPUT_FINISH                    ; $3DEF  18 E4
 CMD_COLON_PRINT:
         CALL COLONS                             ; $3DF1  CD 8C 3D
         JP C,SET_TAPE_STATUS_2                  ; $3DF4  DA CF 39
-        JR Z,L3E35                              ; $3DF7  28 3C
+        JR Z,DUMP_PROGRAM_STRING_MEMORY         ; $3DF7  28 3C
         PUSH HL                                 ; $3DF9  E5
         LD A,(DE)                               ; $3DFA  1A
         CP $2C                                  ; $3DFB  FE 2C
@@ -4661,24 +4707,24 @@ CMD_COLON_PRINT:
         CALL HOOK_EVALUATE_EXPRESSION           ; $3E01  CD BF 3B
         DI                                      ; $3E04  F3
         SYSTEM $15                              ; $3E05  FF 15
-        ADD HL,HL                               ; $3E07  29
+        ADD HL,HL                               ; $3E07  29     word count to byte count
         EX DE,HL                                ; $3E08  EB
         EX (SP),HL                              ; $3E09  E3
         EX DE,HL                                ; $3E0A  EB
-L3E0B:
+DMP2TAPE:
         LD A,$01                                ; $3E0B  3E 01
-        OUT ($00A3),A                           ; $3E0D  D3 A3
+        OUT (BLUERAM_PORT_B_DIRECTION),A        ; $3E0D  D3 A3
         CALL LEADER                             ; $3E0F  CD 09 3D
         LD A,$A5                                ; $3E12  3E A5
         CALL OUTBYT                             ; $3E14  CD 1F 3D
-L3E17:
+OUTPUT_BLOCK_LOOP:
         LD A,(DE)                               ; $3E17  1A
         CALL OUTBYT                             ; $3E18  CD 1F 3D
         INC DE                                  ; $3E1B  13
         DEC HL                                  ; $3E1C  2B
         LD A,H                                  ; $3E1D  7C
         OR L                                    ; $3E1E  B5
-        JR NZ,L3E17                             ; $3E1F  20 F6
+        JR NZ,OUTPUT_BLOCK_LOOP                 ; $3E1F  20 F6
         LD A,B                                  ; $3E21  78
         CPL                                     ; $3E22  2F
         CALL OUTBYT                             ; $3E23  CD 1F 3D
@@ -4686,23 +4732,23 @@ L3E17:
         LD A,$06                                ; $3E28  3E 06
         CALL LEADER1                            ; $3E2A  CD 0D 3D
         XOR A                                   ; $3E2D  AF
-        OUT ($00A3),A                           ; $3E2E  D3 A3
-L3E30:
+        OUT (BLUERAM_PORT_B_DIRECTION),A        ; $3E2E  D3 A3
+TAPE_COMMAND_FINISH:
         POP DE                                  ; $3E30  D1
         EI                                      ; $3E31  FB
 L3E32:
         JP FINISH_STATEMENT                     ; $3E32  C3 60 24
-L3E35:
+DUMP_PROGRAM_STRING_MEMORY:
         PUSH DE                                 ; $3E35  D5
         EX DE,HL                                ; $3E36  EB
         LD HL,$0D08                             ; $3E37  21 08 0D
-        JR L3E0B                                ; $3E3A  18 CF
+        JR DMP2TAPE                             ; $3E3A  18 CF
 ; Select translated control-key mode or bypass the table in raw-control mode.
 SKIPCTRL:
         LD C,A                                  ; $3E3C  4F
         LD B,$00                                ; $3E3D  06 00
         LD HL,BRBMODE                           ; $3E3F  21 EF 6C
-        BIT $00,(HL)                            ; $3E42  CB 46
+        BIT BRBMODE_RAW_CONTROL_BIT,(HL)        ; $3E42  CB 46
         RET Z                                   ; $3E44  C8
         JP RAWCTRL                              ; $3E45  C3 C0 3F
 ; PLAY statement. Start a background Astrocade sound string.
@@ -4715,7 +4761,7 @@ CMD_PLAY:
 L3E54:
         PUSH HL                                 ; $3E54  E5
         LD HL,BRBMODE                           ; $3E55  21 EF 6C
-        SET $06,(HL)                            ; $3E58  CB F6
+        SET BRBMODE_BACKGROUND_SOUND_BIT,(HL)   ; $3E58  CB F6
         POP HL                                  ; $3E5A  E1
         LD A,$C0                                ; $3E5B  3E C0
         LD IX,(PROGRAM_LIMIT_POINTER)           ; $3E5D  DD 2A FE 6F
@@ -4723,7 +4769,7 @@ L3E54:
         JR L3E32                                ; $3E63  18 CD
 L3E65:
         LD A,(BRBMODE)                          ; $3E65  3A EF 6C
-        BIT $05,A                               ; $3E68  CB 6F
+        BIT BRBMODE_USER_BACKGROUND_BIT,A       ; $3E68  CB 6F
         CALL NZ,USER_BACKGROUND_VECTOR          ; $3E6A  C4 CF 6D
         JP L3FD9                                ; $3E6D  C3 D9 3F
 OUTPUT_TOKEN_OR_CHARACTER:
@@ -4731,7 +4777,7 @@ OUTPUT_TOKEN_OR_CHARACTER:
         PUSH HL                                 ; $3E72  E5
         CALL L3EEF                              ; $3E73  CD EF 3E
         JR C,L3E7A                              ; $3E76  38 02
-        BIT $01,(HL)                            ; $3E78  CB 4E
+        BIT BRBMODE_PRINTER_RAW_TOKEN_BIT,(HL)  ; $3E78  CB 4E
 L3E7A:
         CALL NZ,PRTOUT                          ; $3E7A  C4 9D 3E
         POP HL                                  ; $3E7D  E1
@@ -4739,13 +4785,13 @@ L3E7A:
 ; Send a character to the printer when selected, then continue to VDM output.
 PROUTCH:
         LD HL,BRBMODE                           ; $3E81  21 EF 6C
-        BIT $01,(HL)                            ; $3E84  CB 4E
+        BIT BRBMODE_PRINTER_RAW_TOKEN_BIT,(HL)  ; $3E84  CB 4E
         CALL Z,PRTOUT                           ; $3E86  CC 9D 3E
         JP OUTPUT_CHARACTER_CORE                ; $3E89  C3 23 33
 L3E8C:
         LD HL,BRBMODE                           ; $3E8C  21 EF 6C
-        BIT $04,(HL)                            ; $3E8F  CB 66
-        LD HL,$6CFA                             ; $3E91  21 FA 6C
+        BIT BRBMODE_SCREEN_SUPPRESS_BIT,(HL)    ; $3E8F  CB 66
+        LD HL,DEVCWIN                           ; $3E91  21 FA 6C
         RET Z                                   ; $3E94  C8
         CP $68                                  ; $3E95  FE 68
         CALL L3EF2                              ; $3E97  CD F2 3E
@@ -4754,29 +4800,29 @@ L3E8C:
 ; Output one character through the Blue RAM parallel-printer interface.
 PRTOUT:
         PUSH AF                                 ; $3E9D  F5
-        BIT $03,(HL)                            ; $3E9E  CB 5E
+        BIT BRBMODE_PRINTER_ENABLE_BIT,(HL)     ; $3E9E  CB 5E
         JR Z,L3ED4                              ; $3EA0  28 32
         DI                                      ; $3EA2  F3
         LD A,$20                                ; $3EA3  3E 20
-        OUT ($00A1),A                           ; $3EA5  D3 A1
-        OUT ($00A3),A                           ; $3EA7  D3 A3
+        OUT (BLUERAM_PORT_B_DATA),A             ; $3EA5  D3 A1
+        OUT (BLUERAM_PORT_B_DIRECTION),A        ; $3EA7  D3 A3
 L3EA9:
-        IN A,($00A1)                            ; $3EA9  DB A1
+        IN A,(BLUERAM_PORT_B_DATA)              ; $3EA9  DB A1
         CP $C0                                  ; $3EAB  FE C0
         JR NC,L3EC6                             ; $3EAD  30 17
         RLCA                                    ; $3EAF  07
         JR NC,L3EBE                             ; $3EB0  30 0C
         LD A,$FF                                ; $3EB2  3E FF
-        OUT ($00A2),A                           ; $3EB4  D3 A2
+        OUT (BLUERAM_PORT_A_DIRECTION),A        ; $3EB4  D3 A2
         POP AF                                  ; $3EB6  F1
         PUSH AF                                 ; $3EB7  F5
-        OUT ($00A0),A                           ; $3EB8  D3 A0
-        OUT ($008D),A                           ; $3EBA  D3 8D
-        OUT ($009D),A                           ; $3EBC  D3 9D
+        OUT (BLUERAM_PORT_A_DATA),A             ; $3EB8  D3 A0
+        OUT (BLUERAM_PORT_B_BIT5_CLEAR),A       ; $3EBA  D3 8D
+        OUT (BLUERAM_PORT_B_BIT5_SET),A         ; $3EBC  D3 9D
 L3EBE:
         XOR A                                   ; $3EBE  AF
-        OUT ($00A2),A                           ; $3EBF  D3 A2
-        OUT ($00A3),A                           ; $3EC1  D3 A3
+        OUT (BLUERAM_PORT_A_DIRECTION),A        ; $3EBF  D3 A2
+        OUT (BLUERAM_PORT_B_DIRECTION),A        ; $3EC1  D3 A3
         EI                                      ; $3EC3  FB
         JR L3ED4                                ; $3EC4  18 0E
 L3EC6:
@@ -4784,12 +4830,12 @@ L3EC6:
         RLCA                                    ; $3EC8  07
         JR NC,L3EA9                             ; $3EC9  30 DE
         XOR A                                   ; $3ECB  AF
-        OUT ($00A2),A                           ; $3ECC  D3 A2
-        OUT ($00A3),A                           ; $3ECE  D3 A3
+        OUT (BLUERAM_PORT_A_DIRECTION),A        ; $3ECC  D3 A2
+        OUT (BLUERAM_PORT_B_DIRECTION),A        ; $3ECE  D3 A3
         EI                                      ; $3ED0  FB
         JP L209C                                ; $3ED1  C3 9C 20
 L3ED4:
-        BIT $02,(HL)                            ; $3ED4  CB 56
+        BIT BRBMODE_USER_OUTPUT_TRAP_BIT,(HL)   ; $3ED4  CB 56
         CALL NZ,USER_OUTPUT_TRAP_VECTOR         ; $3ED6  C4 D8 6D
         POP AF                                  ; $3ED9  F1
         RET                                     ; $3EDA  C9
@@ -4841,22 +4887,22 @@ FKBSCAN:
         RET Z                                   ; $3F17  C8
 ; Scan the 8x8 matrix, apply modifiers and repeat state, and generate a byte.
         LD A,$3F                                ; $3F18  3E 3F
-        OUT ($00A2),A                           ; $3F1A  D3 A2
+        OUT (BLUERAM_PORT_A_DIRECTION),A        ; $3F1A  D3 A2
         LD BC,$3D00                             ; $3F1C  01 00 3D
         LD D,C                                  ; $3F1F  51
 L3F20:
         LD A,B                                  ; $3F20  78
 L3F21:
         DEC A                                   ; $3F21  3D
-        OUT ($00A0),A                           ; $3F22  D3 A0
-        IN A,($0086)                            ; $3F24  DB 86
+        OUT (BLUERAM_PORT_A_DATA),A             ; $3F22  D3 A0
+        IN A,(BLUERAM_PORT_A_BIT6)              ; $3F24  DB 86
         OR A                                    ; $3F26  B7
         JR Z,KEYBOARD_KEY_PRESSED               ; $3F27  28 11
 L3F29:
         DJNZ L3F20                              ; $3F29  10 F5
 L3F2B:
         XOR A                                   ; $3F2B  AF
-        OUT ($00A2),A                           ; $3F2C  D3 A2
+        OUT (BLUERAM_PORT_A_DIRECTION),A        ; $3F2C  D3 A2
         BIT $06,C                               ; $3F2E  CB 71
         JR NZ,KEYBOARD_KEY_FOUND                ; $3F30  20 2D
         LD E,A                                  ; $3F32  5F
@@ -4876,14 +4922,14 @@ L3F45:
         DJNZ L3F45                              ; $3F46  10 FD
         OR D                                    ; $3F48  B2
         LD D,A                                  ; $3F49  57
-        IN A,($00A0)                            ; $3F4A  DB A0
+        IN A,(BLUERAM_PORT_A_DATA)              ; $3F4A  DB A0
         AND $3F                                 ; $3F4C  E6 3F
         LD B,A                                  ; $3F4E  47
         JR L3F21                                ; $3F4F  18 D0
 KEYBOARD_REGULAR_KEY:
         BIT $06,C                               ; $3F51  CB 71
         JR NZ,L3F5C                             ; $3F53  20 07
-        IN A,($00A0)                            ; $3F55  DB A0
+        IN A,(BLUERAM_PORT_A_DATA)              ; $3F55  DB A0
         OR $40                                  ; $3F57  F6 40
         LD C,A                                  ; $3F59  4F
         JR L3F29                                ; $3F5A  18 CD
@@ -4965,30 +5011,30 @@ KEYBOARD_CONTROL_CODE_TABLE:
 
 KEYBOARD_GET_CHARACTER:
         LD HL,BRBMODE                           ; $3FCC  21 EF 6C
-        SET $07,(HL)                            ; $3FCF  CB FE
+        SET BRBMODE_FULL_KEYBOARD_BIT,(HL)      ; $3FCF  CB FE
         PUSH HL                                 ; $3FD1  E5
         CALL L373F                              ; $3FD2  CD 3F 37
         POP HL                                  ; $3FD5  E1
-        RES $07,(HL)                            ; $3FD6  CB BE
+        RES BRBMODE_FULL_KEYBOARD_BIT,(HL)      ; $3FD6  CB BE
         RET                                     ; $3FD8  C9
 L3FD9:
         LD A,$3F                                ; $3FD9  3E 3F
-        OUT ($00A2),A                           ; $3FDB  D3 A2
+        OUT (BLUERAM_PORT_A_DIRECTION),A        ; $3FDB  D3 A2
         LD A,$36                                ; $3FDD  3E 36
-        OUT ($00A0),A                           ; $3FDF  D3 A0
-        IN A,($0086)                            ; $3FE1  DB 86
+        OUT (BLUERAM_PORT_A_DATA),A             ; $3FDF  D3 A0
+        IN A,(BLUERAM_PORT_A_BIT6)              ; $3FE1  DB 86
         LD B,A                                  ; $3FE3  47
         LD A,$38                                ; $3FE4  3E 38
-        OUT ($00A0),A                           ; $3FE6  D3 A0
-        IN A,($0086)                            ; $3FE8  DB 86
+        OUT (BLUERAM_PORT_A_DATA),A             ; $3FE6  D3 A0
+        IN A,(BLUERAM_PORT_A_BIT6)              ; $3FE8  DB 86
         XOR B                                   ; $3FEA  A8
-        OUT ($00A2),A                           ; $3FEB  D3 A2
+        OUT (BLUERAM_PORT_A_DIRECTION),A        ; $3FEB  D3 A2
         LD HL,BRBMODE                           ; $3FED  21 EF 6C
         OR (HL)                                 ; $3FF0  B6
         PUSH HL                                 ; $3FF1  E5
         CALL M,FKBSCAN                          ; $3FF2  FC 0F 3F
         POP HL                                  ; $3FF5  E1
-        BIT $06,(HL)                            ; $3FF6  CB 76
+        BIT BRBMODE_BACKGROUND_SOUND_BIT,(HL)   ; $3FF6  CB 76
         PUSH HL                                 ; $3FF8  E5
         CALL NZ,$04A0                           ; $3FF9  C4 A0 04
         POP HL                                  ; $3FFC  E1
