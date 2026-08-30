@@ -49,7 +49,7 @@ Expected result:
 Blue RAM BASIC 1.1 is an 8K cartridge mapped at `$2000-$3FFF`. It provides a relocatable program area, four-color graphics, two character fonts, external
 keyboard and parallel-printer drivers, and independent 300- and 2000-baud cassette paths.
 
-![Blue RAM BASIC 1.1 ROM organization](images/blue_ram_basic_1_1_rom_map.png)
+![Blue RAM BASIC 1.1 ROM organization](images/blue_ram_basic_1_1_rom_map.svg)
 
 ## Blue RAM hardware and memory
 
@@ -61,9 +61,7 @@ ports `$A0-$A4`; ports `$80-$9F` address individual port bits.
 The diagram covers both models, the normal 6K-RAM configuration, the BRB 1.1
 workspace, Perkins's long-program configurations, and the INS8154 I/O space.
 
-<p align="center">
-  <img src="images/blue_ram_basic_1_1_memory_map.png" alt="Blue RAM hardware and memory map" style="width: 68%; height: auto;">
-</p>
+![Blue RAM hardware and memory map](images/blue_ram_basic_1_1_memory_map.svg)
 
 ### Program storage and long-program setup
 
