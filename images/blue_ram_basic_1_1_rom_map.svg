@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="2080" viewBox="0 0 1200 2080" role="img" aria-labelledby="title desc">
   <title id="title">Blue RAM BASIC 1.1 cartridge ROM organization</title>
-  <desc id="desc">A proportional organization map of the 8192-byte Blue RAM BASIC 1.1 cartridge ROM from address 2000 hexadecimal through 3FFF hexadecimal.</desc>
+  <desc id="desc">Map of the 8192-byte Blue RAM BASIC 1.1 cartridge ROM from address 2000 hexadecimal through 3FFF hexadecimal.</desc>
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#111b29"/>
@@ -92,8 +92,8 @@
   <text class="badge-text" x="592" y="244">CRC32 4DA03DFE</text>
   <text class="mono-small blue" x="68" y="299">SHA-1 9C6759075C2E99D261D0B48B49983AE195D8FDA4</text>
 
-  <!-- Proportional ROM map -->
-  <text class="section" x="40" y="361">CARTRIDGE ROM - PROPORTIONAL BY BYTE COUNT</text>
+  <!-- ROM map -->
+  <text class="section" x="40" y="361">CARTRIDGE ROM</text>
   <text class="tiny" x="1160" y="361" text-anchor="end">HIGH ADDRESS AT TOP - SOURCE ORDER RUNS UPWARD</text>
 
   <!-- Address rail -->
@@ -190,10 +190,8 @@
   <rect x="174" y="390" width="986" height="1400" rx="18" fill="none" stroke="#e5edf5" stroke-width="2"/>
 
   <!-- Reading notes -->
-  <text class="section" x="40" y="1860">READING THE MAP</text>
   <rect class="card" x="40" y="1883" width="1120" height="143" rx="16" fill="#101d2b"/>
   <rect x="62" y="1905" width="6" height="99" rx="3" fill="#ffd34d"/>
-  <text class="small" x="88" y="1928"><tspan class="gold" font-weight="700">Scale:</tspan><tspan dx="7">block height is proportional to the exact number of ROM bytes in the region.</tspan></text>
   <text class="small" x="88" y="1962"><tspan class="gold" font-weight="700">Order:</tspan><tspan dx="7">the assembly begins at the bottom ($2000) and proceeds upward to $3FFF.</tspan></text>
   <text class="small" x="88" y="1996"><tspan class="gold" font-weight="700">Scope:</tspan><tspan dx="7">section boundaries organize the source; machine code, tables, and bitmap data are interleaved.</tspan></text>
 
