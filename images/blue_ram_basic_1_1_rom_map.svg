@@ -1,0 +1,202 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="2080" viewBox="0 0 1200 2080" role="img" aria-labelledby="title desc">
+  <title id="title">Blue RAM BASIC 1.1 cartridge ROM organization</title>
+  <desc id="desc">A proportional organization map of the 8192-byte Blue RAM BASIC 1.1 cartridge ROM from address 2000 hexadecimal through 3FFF hexadecimal.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#111b29"/>
+      <stop offset="1" stop-color="#09111b"/>
+    </linearGradient>
+    <linearGradient id="extensions" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#79542a"/>
+      <stop offset="1" stop-color="#49352a"/>
+    </linearGradient>
+    <linearGradient id="keyboard" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#365f8a"/>
+      <stop offset="1" stop-color="#243e5d"/>
+    </linearGradient>
+    <linearGradient id="graphics" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#226c87"/>
+      <stop offset="1" stop-color="#17465d"/>
+    </linearGradient>
+    <linearGradient id="control" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#23684e"/>
+      <stop offset="1" stop-color="#153f35"/>
+    </linearGradient>
+    <linearGradient id="parser" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#653171"/>
+      <stop offset="1" stop-color="#3c234c"/>
+    </linearGradient>
+    <linearGradient id="core" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#79513f"/>
+      <stop offset="1" stop-color="#4b3030"/>
+    </linearGradient>
+    <clipPath id="rom-clip">
+      <rect x="174" y="390" width="986" height="1400" rx="18"/>
+    </clipPath>
+    <style>
+      .title { font: 700 52px 'DejaVu Serif', Georgia, serif; fill: #f3f5f8; letter-spacing: 1px; }
+      .subtitle { font: 16px 'DejaVu Sans', Arial, sans-serif; fill: #9bb2c9; letter-spacing: 1.4px; }
+      .section { font: 700 16px 'DejaVu Sans', Arial, sans-serif; fill: #58b7ee; letter-spacing: 2.1px; }
+      .range { font: 18px 'DejaVu Sans Mono', monospace; fill: #d5e2ef; }
+      .block-title { font: 700 22px 'DejaVu Sans', Arial, sans-serif; fill: #f3f5f8; }
+      .block-desc { font: 15px 'DejaVu Sans', Arial, sans-serif; fill: #d8e1eb; }
+      .small { font: 14px 'DejaVu Sans', Arial, sans-serif; fill: #cbd5e1; }
+      .tiny { font: 12px 'DejaVu Sans', Arial, sans-serif; fill: #9eafc1; }
+      .mono { font: 14px 'DejaVu Sans Mono', monospace; fill: #d8e4f0; }
+      .mono-small { font: 12px 'DejaVu Sans Mono', monospace; fill: #c9d7e7; }
+      .blue { fill: #66c8f4; }
+      .mint { fill: #79e7b8; }
+      .gold { fill: #ffd34d; }
+      .card { stroke: #e5edf5; stroke-width: 1.2; }
+      .divider { stroke: #d6e3ef; stroke-width: 1; opacity: .55; }
+      .row { fill: #07111b; fill-opacity: .82; stroke: #7d91a5; stroke-width: .7; }
+      .badge { fill: #07111b; stroke: #cbd5e1; stroke-width: .8; }
+      .badge-text { font: 11px 'DejaVu Sans Mono', monospace; fill: #e5edf5; text-anchor: middle; }
+      .rail-label { font: 700 13px 'DejaVu Sans', Arial, sans-serif; fill: #8fa5bb; letter-spacing: 1.2px; }
+      .rail-address { font: 14px 'DejaVu Sans Mono', monospace; fill: #c9d7e7; text-anchor: middle; }
+      .anchor { font: 11px 'DejaVu Sans Mono', monospace; fill: #dce8f3; }
+    </style>
+  </defs>
+
+  <rect width="1200" height="2080" fill="url(#bg)"/>
+
+  <!-- Header -->
+  <text class="title" x="40" y="72">BLUE RAM BASIC 1.1</text>
+  <text class="subtitle" x="42" y="105">8K CARTRIDGE ROM ORGANIZATION - $2000-$3FFF - 1982</text>
+  <line x1="40" y1="138" x2="1160" y2="138" stroke="#718399" stroke-width="2"/>
+
+  <!-- ROM chip icon -->
+  <g transform="translate(980 18)">
+    <rect x="20" y="8" width="126" height="72" rx="10"
+          fill="#0a2032" stroke="#c895e3" stroke-width="3"/>
+    <rect x="39" y="22" width="88" height="44" rx="5" fill="#653171"/>
+    <text x="83" y="52" text-anchor="middle"
+          font-family="DejaVu Sans Mono" font-size="22"
+          font-weight="900" letter-spacing="1.5" fill="#fff5ff">ROM</text>
+    <g fill="#e3d7a7">
+      <rect x="0" y="17" width="20" height="6"/><rect x="0" y="33" width="20" height="6"/>
+      <rect x="0" y="49" width="20" height="6"/><rect x="0" y="65" width="20" height="6"/>
+      <rect x="146" y="17" width="20" height="6"/><rect x="146" y="33" width="20" height="6"/>
+      <rect x="146" y="49" width="20" height="6"/><rect x="146" y="65" width="20" height="6"/>
+    </g>
+  </g>
+  
+  <!-- Identity strip -->
+  <text class="section" x="40" y="182">REFERENCE IMAGE</text>
+  <rect class="card" x="40" y="204" width="1120" height="112" rx="16" fill="#132132"/>
+  <text class="block-title" x="68" y="243">BRBSIC11.BIN</text>
+  <text class="small" x="68" y="273">The complete cartridge image; region sizes below are exact and sum to 8,192 bytes.</text>
+  <rect class="badge" x="395" y="226" width="110" height="27" rx="13"/>
+  <text class="badge-text" x="450" y="244">8,192 BYTES</text>
+  <rect class="badge" x="521" y="226" width="142" height="27" rx="13"/>
+  <text class="badge-text" x="592" y="244">CRC32 4DA03DFE</text>
+  <text class="mono-small blue" x="68" y="299">SHA-1 9C6759075C2E99D261D0B48B49983AE195D8FDA4</text>
+
+  <!-- Proportional ROM map -->
+  <text class="section" x="40" y="361">CARTRIDGE ROM - PROPORTIONAL BY BYTE COUNT</text>
+  <text class="tiny" x="1160" y="361" text-anchor="end">HIGH ADDRESS AT TOP - SOURCE ORDER RUNS UPWARD</text>
+
+  <!-- Address rail -->
+  <line x1="112" y1="401" x2="112" y2="1779" stroke="#6e8499" stroke-width="3"/>
+  <polygon points="112,390 103,406 121,406" fill="#66c8f4"/>
+  <text class="rail-label" x="112" y="382" text-anchor="middle">HIGH</text>
+  <text class="rail-address" x="112" y="426">$3FFF</text>
+  <text class="rail-address" x="112" y="1780">$2000</text>
+  <text class="rail-label" x="112" y="1812" text-anchor="middle">LOW</text>
+  <text class="rail-label" x="72" y="1110" transform="rotate(-90 72 1110)" text-anchor="middle">ADDRESS INCREASES</text>
+
+  <g clip-path="url(#rom-clip)">
+    <!-- $3C29-$3FFF: 983 bytes, 12.0% -->
+    <rect class="card" x="174" y="390" width="986" height="168" fill="url(#extensions)"/>
+    <text class="range" x="200" y="423">$3C29-$3FFF</text>
+    <text class="block-title" x="374" y="423">Editor, Tape, Sound &amp; Keyboard Extensions</text>
+    <rect class="badge" x="1013" y="404" width="123" height="26" rx="13"/>
+    <text class="badge-text" x="1074.5" y="422">983 B - 12.0%</text>
+    <text class="block-desc" x="200" y="456">RPL; polling 2000-baud cassette I/O; PLAY and DATA; printer/video routing;</text>
+    <text class="block-desc" x="200" y="480">full Blue RAM keyboard scanning and ROM-resident keyboard tables.</text>
+    <rect class="row" x="200" y="496" width="936" height="42" rx="8"/>
+    <text class="anchor" x="218" y="522"><tspan class="gold">CMD_REPLACE $3C29</tspan><tspan dx="30">WRZERO $3CFB</tspan><tspan dx="30">PRTOUT $3E9D</tspan><tspan dx="30">FKBSCAN $3F0F</tspan></text>
+
+    <!-- $3734-$3C28: 1269 bytes, 15.5% -->
+    <rect class="card" x="174" y="558" width="986" height="217" fill="url(#keyboard)"/>
+    <text class="range" x="200" y="592">$3734-$3C28</text>
+    <text class="block-title" x="374" y="592">Keypad, Number &amp; Control-Key Support</text>
+    <rect class="badge" x="997" y="573" width="139" height="26" rx="13"/>
+    <text class="badge-text" x="1066.5" y="591">1,269 B - 15.5%</text>
+    <text class="block-desc" x="200" y="626">Keypad and keyboard input; debounce and note generation; number conversion;</text>
+    <text class="block-desc" x="200" y="650">error handling, hook vectors, external-keyboard input, and control-key translation.</text>
+    <rect class="row" x="200" y="670" width="936" height="80" rx="8"/>
+    <text class="anchor" x="218" y="698"><tspan class="gold">FN_KEYPAD $3734</tspan><tspan dx="30">TSTNUM $3A50</tspan><tspan dx="30">BRB_COLD_START $3B97</tspan></text>
+    <text class="anchor" x="218" y="728">KEYBD1 $3BDE<tspan dx="30">CONTROL_KEY_TOKEN_TABLE $3C09</tspan></text>
+
+    <!-- $2C46-$3733: 2798 bytes, 34.2% -->
+    <rect class="card" x="174" y="775" width="986" height="478" fill="url(#graphics)"/>
+    <text class="range" x="200" y="812">$2C46-$3733</text>
+    <text class="block-title" x="374" y="812">Graphics, Text &amp; Font Engine</text>
+    <rect class="badge" x="997" y="792" width="139" height="26" rx="13"/>
+    <text class="badge-text" x="1066.5" y="810">2,798 B - 34.2%</text>
+    <text class="block-desc" x="200" y="848">Pixel access, graphics commands, text output, token expansion, font descriptors,</text>
+    <text class="block-desc" x="200" y="872">and the small and large character bitmaps.</text>
+
+    <rect class="row" x="200" y="902" width="936" height="74" rx="9"/>
+    <text class="small gold" x="220" y="928">GRAPHICS COMMANDS</text>
+    <text class="mono" x="220" y="954">POINT  CIRCLE  SCROLL  SNAP  SHOW  BOX  CLEAR  LINE</text>
+
+    <rect class="row" x="200" y="992" width="936" height="74" rx="9"/>
+    <text class="small mint" x="220" y="1018">TEXT PIPELINE</text>
+    <text class="small" x="220" y="1044">Character output - token expansion - cursor and graphics-window services</text>
+
+    <rect class="row" x="200" y="1082" width="936" height="74" rx="9"/>
+    <text class="small blue" x="220" y="1108">ROM DATA</text>
+    <text class="small" x="220" y="1134">Font descriptors - small-font bitmaps - large-font bitmaps</text>
+
+    <text class="anchor" x="200" y="1197"><tspan class="gold">CMD_POINT $2C92</tspan><tspan dx="28">CMD_CIRCLE $2D05</tspan><tspan dx="28">OUTPUT $32E6</tspan><tspan dx="28">SMALL_FONT_BITMAPS $35E0</tspan></text>
+    <text class="tiny" x="1136" y="1227" text-anchor="end">Largest ROM region: 34.2% of the image</text>
+
+    <!-- $2745-$2C45: 1281 bytes, 15.6% -->
+    <rect class="card" x="174" y="1253" width="986" height="219" fill="url(#control)"/>
+    <text class="range" x="200" y="1288">$2745-$2C45</text>
+    <text class="block-title" x="374" y="1288">Variables &amp; Program Control</text>
+    <rect class="badge" x="997" y="1269" width="139" height="26" rx="13"/>
+    <text class="badge-text" x="1066.5" y="1287">1,281 B - 15.6%</text>
+    <text class="block-desc" x="200" y="1323">Variables and I/O; random-number generation; control flow; LIST and PRINT;</text>
+    <text class="block-desc" x="200" y="1347">FOR/NEXT, IF, INPUT, and argument-stack handling.</text>
+    <rect class="row" x="200" y="1368" width="936" height="78" rx="8"/>
+    <text class="anchor" x="218" y="1397"><tspan class="gold">CMD_LIST $29DA</tspan><tspan dx="30">CMD_PRINT $2A1C</tspan><tspan dx="30">CMD_FOR $2AAB</tspan></text>
+    <text class="anchor" x="218" y="1426">CMD_NEXT $2B22<tspan dx="30">CMD_IF $2B8B</tspan><tspan dx="30">CMD_INPUT $2BA6</tspan></text>
+
+    <!-- $2398-$2744: 941 bytes, 11.5% -->
+    <rect class="card" x="174" y="1472" width="986" height="161" fill="url(#parser)"/>
+    <text class="range" x="200" y="1505">$2398-$2744</text>
+    <text class="block-title" x="374" y="1505">Token Dispatch &amp; Expression Engine</text>
+    <rect class="badge" x="1013" y="1486" width="123" height="26" rx="13"/>
+    <text class="badge-text" x="1074.5" y="1504">941 B - 11.5%</text>
+    <text class="block-desc" x="200" y="1538">Direct-token dispatch, ordered keyword matching, statement/function/operator tables,</text>
+    <text class="block-desc" x="200" y="1562">expression evaluation, relational operators, and default device-variable data.</text>
+    <rect class="row" x="200" y="1580" width="936" height="37" rx="8"/>
+    <text class="anchor" x="218" y="1604"><tspan class="gold">EXECUTE_STATEMENT $23D2</tspan><tspan dx="30">MATCH_KEYWORD $2402</tspan><tspan dx="30">REL_GE $2579</tspan></text>
+
+    <!-- $2000-$2397: 920 bytes, 11.2% -->
+    <rect class="card" x="174" y="1633" width="986" height="157" fill="url(#core)"/>
+    <text class="range" x="200" y="1666">$2000-$2397</text>
+    <text class="block-title" x="374" y="1666">Entry, Initialization &amp; Core Input</text>
+    <rect class="badge" x="1013" y="1647" width="123" height="26" rx="13"/>
+    <text class="badge-text" x="1074.5" y="1665">920 B - 11.2%</text>
+    <text class="block-desc" x="200" y="1699">Cartridge entry and ROTLEFT; cold initialization and INTPC setup; TBIINT and TAPEINT;</text>
+    <text class="block-desc" x="200" y="1723">line input, token erase, decimal conversion, and program-memory movement.</text>
+    <rect class="row" x="200" y="1741" width="936" height="35" rx="8"/>
+    <text class="anchor" x="218" y="1764"><tspan class="gold">CARTRIDGE_ENTRY $2000</tspan><tspan dx="27">ROTLEFT $2003</tspan><tspan dx="27">TBIINT $20C1</tspan><tspan dx="27">TAPEINT $2110</tspan></text>
+  </g>
+  <rect x="174" y="390" width="986" height="1400" rx="18" fill="none" stroke="#e5edf5" stroke-width="2"/>
+
+  <!-- Reading notes -->
+  <text class="section" x="40" y="1860">READING THE MAP</text>
+  <rect class="card" x="40" y="1883" width="1120" height="143" rx="16" fill="#101d2b"/>
+  <rect x="62" y="1905" width="6" height="99" rx="3" fill="#ffd34d"/>
+  <text class="small" x="88" y="1928"><tspan class="gold" font-weight="700">Scale:</tspan><tspan dx="7">block height is proportional to the exact number of ROM bytes in the region.</tspan></text>
+  <text class="small" x="88" y="1962"><tspan class="gold" font-weight="700">Order:</tspan><tspan dx="7">the assembly begins at the bottom ($2000) and proceeds upward to $3FFF.</tspan></text>
+  <text class="small" x="88" y="1996"><tspan class="gold" font-weight="700">Scope:</tspan><tspan dx="7">section boundaries organize the source; machine code, tables, and bitmap data are interleaved.</tspan></text>
+
+  <text class="tiny" x="40" y="2060">Derived from the byte-exact Blue RAM BASIC 1.1 reverse-engineered source. Routine anchors are selective; addresses and region sizes are exact.</text>
+  <text class="tiny" x="1160" y="2060" text-anchor="end">8192 bytes - $2000-$3FFF</text>
+</svg>
